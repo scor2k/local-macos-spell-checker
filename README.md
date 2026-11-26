@@ -32,7 +32,8 @@ The app cannot connect to the network: the macOS sandbox blocks all connections.
    - the language changed,
    - too many words were added or removed,
    - a number, URL, path, name or abbreviation changed.
-4. If the check fails, the app tries again. If it fails again, the app keeps your original text and shows a warning.
+4. If the check fails, the app tries again. If it fails again, the app shows the result with a warning.
+   The app does not copy this result to the clipboard. Read it, then press Copy (⇧⌘C).
 5. The app splits long text into parts of about 1,500 characters, because the model has a small context window.
 
 ## Requirements

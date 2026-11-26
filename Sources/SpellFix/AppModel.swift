@@ -218,7 +218,10 @@ final class AppModel: ObservableObject {
             let edits = WordDiff.editCount(segments)
             let secs = String(format: "%.1fs", Date().timeIntervalSince(started))
             var msg = edits == 0 ? "No mistakes found (\(secs))." : "\(edits) edit\(edits == 1 ? "" : "s") (\(secs))."
-            if autoCopy {
+            if result.unverified {
+                // Do not put an unchecked result on the clipboard silently; the user can press Copy after review.
+                msg += " Not copied: review the result first, then press Copy (⇧⌘C)."
+            } else if autoCopy {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(result.text, forType: .string)
                 lastCopied = Date()

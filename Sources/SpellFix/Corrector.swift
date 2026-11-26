@@ -43,6 +43,8 @@ enum CorrectionMode: String, CaseIterable, Identifiable {
 struct CorrectionResult {
     var text: String
     var warnings: [String]
+    /// True when some part of `text` failed the Validator checks but is shown anyway.
+    var unverified = false
 }
 
 enum CorrectorError: LocalizedError {
@@ -145,6 +147,7 @@ final class Corrector {
         let chunks = Chunker.split(text, maxChars: Self.maxChunkChars)
         var done = ""
         var warnings: [String] = []
+        var unverified = false
 
         for (index, chunk) in chunks.enumerated() {
             try Task.checkCancellation()
@@ -167,6 +170,8 @@ final class Corrector {
 
             var fixed: String?
             var lastProblem: String?
+            // First answer that failed the checks (attempts are in order of preference). Shown when no answer passes.
+            var rejected: (text: String, problem: String)?
             for attempt in attempts {
                 do {
                     let candidate = attempt.structured
@@ -174,6 +179,9 @@ final class Corrector {
                         : try await correctPlain(core, mode: attempt.mode, onPartial: stream)
                     if let problem = Validator.problem(original: core, corrected: candidate, mode: attempt.mode) {
                         lastProblem = problem
+                        if rejected == nil, !candidate.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            rejected = (candidate, problem)
+                        }
                         continue
                     }
                     fixed = candidate
@@ -199,13 +207,18 @@ final class Corrector {
 
             if let fixed {
                 done = prefix + fixed + trail
+            } else if let rejected {
+                // Show the answer anyway: it can still be useful. The warning asks the user to review it.
+                warnings.append("\(part) did not pass the checks: \(rejected.problem). The result is shown anyway. Review it before you use it.")
+                unverified = true
+                done = prefix + rejected.text + trail
             } else {
                 warnings.append("\(part) was left unchanged: \(lastProblem ?? "the model failed").")
                 done += chunk
             }
             onProgress(done, index, chunks.count)
         }
-        return CorrectionResult(text: done, warnings: warnings)
+        return CorrectionResult(text: done, warnings: warnings, unverified: unverified)
     }
 
     private func draftJSON(_ text: String) -> String {
@@ -262,7 +275,9 @@ enum Validator {
         let (minRatio, maxRatio) = mode == .polish ? (0.55, 1.3) : (0.7, 1.5)
         let a = wordCount(original), b = wordCount(fixed)
         if a >= 4 && (Double(b) < Double(a) * minRatio || Double(b) > Double(a) * maxRatio + 3) {
-            return "the model rewrote it instead of correcting it"
+            return b < a
+                ? "the model removed too many words (\(b) words instead of \(a))"
+                : "the model added too many words (\(b) words instead of \(a))"
         }
 
         if let la = language(original), let lb = language(fixed), la != lb {

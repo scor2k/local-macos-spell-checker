@@ -212,11 +212,13 @@ enum CLI {
                 FileHandle.standardError.write(Data("warning: \(w)\n".utf8))
             }
             print(result.text, terminator: result.text.hasSuffix("\n") ? "" : "\n")
-            if copy {
+            if copy && !result.unverified {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(result.text, forType: .string)
+            } else if copy {
+                FileHandle.standardError.write(Data("warning: the result was not copied to the clipboard.\n".utf8))
             }
-            return 0
+            return result.unverified ? 3 : 0
         } catch {
             FileHandle.standardError.write(Data("error: \(error.localizedDescription)\n".utf8))
             return 1
