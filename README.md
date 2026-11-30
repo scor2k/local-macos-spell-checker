@@ -35,6 +35,8 @@ The app cannot connect to the network: the macOS sandbox blocks all connections.
 4. If the check fails, the app tries again. If it fails again, the app shows the result with a warning.
    The app does not copy this result to the clipboard. Read it, then press Copy (⇧⌘C).
 5. The app splits long text into parts of about 1,500 characters, because the model has a small context window.
+6. If the text is in a language that the model does not support (for example Russian), the app translates it
+   into English instead of correcting it, and shows a note.
 
 ## Requirements
 
@@ -80,6 +82,7 @@ spellfix --cli -n "teh text"       # do not copy the result to the clipboard
 ## Limits
 
 - The model supports English, German, French, Spanish, Italian, Portuguese, Dutch, Danish, Swedish,
-  Norwegian, Turkish, Vietnamese, Japanese, Korean and Chinese. Other languages can fail.
+  Norwegian, Turkish, Vietnamese, Japanese, Korean and Chinese. Text in other languages is translated into
+  English. A single sentence in another language inside an English text can be translated too.
 - The model is small. Sometimes it selects the wrong word. Look at the highlighted changes before you use the text.
 - In Polish mode, the model can remove words such as "probably". Check the text when this is important.
